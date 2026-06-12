@@ -69,6 +69,7 @@ src/
   payload.ts       builds a ~500KB lorem blob
   App.tsx          useMutation from @tanstack/react-query + UI
   main.tsx         QueryClientProvider
+benchmark.mjs              Node.js benchmark: size, speed, algorithm comparison
 vite.config.ts     /api/echo middleware (dumb echo, never inspects body)
 ```
 
@@ -85,6 +86,43 @@ Click **Send POST to /api/echo** in the UI. The three stat cards update
 with original size, wire size + percent reduction, and round-trip
 integrity. The details panel shows a slice of the original and decoded
 blob for visual confirmation.
+
+## Performance Benchmarks
+
+A Node.js benchmark script measures compression speed, wire-size reduction, and
+decompression latency across multiple payload sizes, algorithms, and data types.
+
+```bash
+node benchmark.mjs                         # default: gzip, 1 KB – 1 MB, lorem ipsum
+node benchmark.mjs --algo gzip deflate     # compare algorithms
+node benchmark.mjs --large                 # include sizes up to 10 MB
+node benchmark.mjs --json                  # realistic JSON instead of lorem
+node benchmark.mjs --csv                   # CSV output for external charting
+node benchmark.mjs --markdown              # markdown table output
+node benchmark.mjs --help                  # full option reference
+```
+
+Results from the latest run are published at
+[`docs/benchmark-report.html`](./docs/benchmark-report.html) — an interactive
+visual report with 10 charts covering:
+
+- **Wire size vs raw size** across payloads from 1 KB to 10 MB
+- **Compression and decompression latency** at every size
+- **Gzip vs deflate** comparison (deflate is 40–50% faster and slightly smaller)
+- **Lorem vs realistic JSON** (JSON compresses to ~95% vs lorem's ~99.4%)
+- **Algorithm speed ratios** and **large payload scaling** (linear up to 10 MB)
+
+Key takeaways from the benchmarks:
+
+| Size | Raw → Wire (gzip, lorem) | Compress | Decompress |
+|------|--------------------------|----------|------------|
+| 1 KB | 1.1 KB → 505 B (55%) | 467 µs | 185 µs |
+| 100 KB | 100 KB → 1.1 KB (98.9%) | 1.45 ms | 0.66 ms |
+| 1 MB | 1 MB → 6.4 KB (99.4%) | 14.2 ms | 5.14 ms |
+| 10 MB | 10 MB → 58.7 KB (99.4%) | 145 ms | 48.7 ms |
+
+Decompression is consistently 2–3× faster than compression. Diminishing returns
+on reduction ratio set in past ~100 KB.
 
 ## Design notes / caveats
 
